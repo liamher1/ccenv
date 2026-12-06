@@ -1,3 +1,4 @@
+"""Canonical path constants shared across all ccenv modules."""
 from pathlib import Path
 
 CCENV_DIR = Path.home() / ".ccenv"

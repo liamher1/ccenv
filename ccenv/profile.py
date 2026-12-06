@@ -1,3 +1,4 @@
+"""Load YAML profiles and resolve ${VAR} secret references from env / .env file."""
 import os
 import re
 import yaml
@@ -5,6 +6,7 @@ import ccenv.config as _config
 
 
 def load_env_file() -> dict:
+    """Parse ~/.ccenv/.env into a key→value dict; returns empty dict if absent."""
     env: dict = {}
     if not _config.ENV_FILE.exists():
         return env
@@ -18,6 +20,7 @@ def load_env_file() -> dict:
 
 
 def _resolve_str(value: str, env: dict) -> str:
+    """Replace every ${VAR} in value with its resolved secret; raises ValueError if missing."""
     def replacer(match: re.Match) -> str:
         var_name = match.group(1)
         resolved = env.get(var_name) or os.environ.get(var_name)
@@ -31,6 +34,7 @@ def _resolve_str(value: str, env: dict) -> str:
 
 
 def resolve_secrets(obj: object, env: dict) -> object:
+    """Recursively expand ${VAR} placeholders in any str/dict/list structure."""
     if isinstance(obj, str):
         return _resolve_str(obj, env)
     if isinstance(obj, dict):
@@ -41,6 +45,7 @@ def resolve_secrets(obj: object, env: dict) -> object:
 
 
 def load_profile(name: str) -> dict:
+    """Load and parse a profile YAML by name; raises FileNotFoundError / ValueError on failure."""
     profile_file = _config.PROFILES_DIR / f"{name}.yaml"
     if not profile_file.exists():
         raise FileNotFoundError(f"Profile '{name}' not found at {profile_file}")

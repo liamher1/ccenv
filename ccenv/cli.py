@@ -1,3 +1,4 @@
+"""CLI entry point: parses subcommands and dispatches to ops functions."""
 import argparse
 import sys
 
@@ -5,6 +6,7 @@ from ccenv.ops import cmd_apply, cmd_init, cmd_status, cmd_switch
 
 
 def main() -> None:
+    """Parse argv and invoke the matching cmd_* function; exits 1 on expected errors."""
     parser = argparse.ArgumentParser(
         prog="ccenv",
         description="Manage ~/.claude/ configuration profiles",

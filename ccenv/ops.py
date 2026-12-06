@@ -1,3 +1,4 @@
+"""Core operations: apply/switch profiles, manage ~/.claude/ symlinks and mcp.json."""
 import json
 import shutil
 from pathlib import Path
@@ -8,6 +9,7 @@ from ccenv.state import read_state, write_state
 
 
 def _safe_delete(path: Path) -> None:
+    """Delete path safely: symlink check must come before is_dir to avoid rmtree on a linked dir."""
     if path.is_symlink():
         path.unlink()
     elif path.is_dir():
@@ -17,11 +19,13 @@ def _safe_delete(path: Path) -> None:
 
 
 def delete_managed_paths(managed_paths: list[str]) -> None:
+    """Remove each relative path under ~/.claude/ that was recorded in state.json."""
     for rel in managed_paths:
         _safe_delete(_config.CLAUDE_DIR / rel)
 
 
 def apply_profile(name: str) -> list[str]:
+    """Symlink CLAUDE.md and skill dirs, write mcp.json; returns list of managed relative paths."""
     data = load_profile(name)
     env = load_env_file()
     managed: list[str] = []
@@ -61,6 +65,7 @@ def apply_profile(name: str) -> list[str]:
 
 
 def cmd_init() -> None:
+    """Bootstrap ~/.ccenv/ with example profile files and an initial state.json."""
     _config.CCENV_DIR.mkdir(exist_ok=True)
     _config.PROFILES_DIR.mkdir(exist_ok=True)
 
@@ -111,6 +116,7 @@ def cmd_init() -> None:
 
 
 def cmd_apply(profile_name: str) -> None:
+    """Apply a profile to ~/.claude/ and record managed paths in state.json."""
     managed = apply_profile(profile_name)
     state = read_state()
     state["active_profile"] = profile_name
@@ -122,6 +128,7 @@ def cmd_apply(profile_name: str) -> None:
 
 
 def cmd_switch(profile_name: str) -> None:
+    """Remove previously managed paths then apply the new profile atomically."""
     state = read_state()
     old_managed = state.get("managed_paths") or []
     if old_managed:
@@ -136,6 +143,7 @@ def cmd_switch(profile_name: str) -> None:
 
 
 def cmd_status() -> None:
+    """Print the active profile and its managed ~/.claude/ paths from state.json."""
     state = read_state()
     active = state.get("active_profile")
     if active is None:
